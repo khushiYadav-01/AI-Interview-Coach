@@ -2,6 +2,18 @@
 
 Practise a job interview with an AI interviewer. Pick a role, level and interview type, answer one question at a time, and get scores and specific advice on every answer, plus a final report. Interviews are saved to your account, so you can leave and come back.
 
+![Meera, the AI interviewer, asking a follow-up question on a video call](docs/interview.png)
+
+| Set up your interview | Get scored on every answer |
+| --- | --- |
+| ![Setup page with the role, level, resume, language and interviewer to choose](docs/setup.png) | ![Feedback with scores for clarity, structure, depth and relevance, and a stronger answer](docs/feedback.png) |
+
+| Read your report | Practise on your phone |
+| --- | --- |
+| ![Final report with the average for each skill and what to work on first](docs/report.png) | <img src="docs/phone.png" alt="The interview on a phone" width="260"> |
+
+The interview, feedback, report and phone pictures show the sample interview at `/demo`.
+
 ## What it does
 
 - **Interviews** for any role and level: mixed, behavioural, technical, coding or case study, with follow-up questions on vague answers.
