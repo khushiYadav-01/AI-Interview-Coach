@@ -1,40 +1,38 @@
 import "server-only";
-import { readFileSync } from "node:fs";
 import { ApiError, FinishReason, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import type { AiRequest } from "./ai";
 import { AiError, aiErrorFor } from "./errors";
+import { googleCredentials } from "./google";
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const THINKING = { low: ThinkingLevel.LOW, medium: ThinkingLevel.MEDIUM };
 
+const httpOptions = { timeout: 40_000, retryOptions: { attempts: 2 } };
+
 let client: GoogleGenAI | undefined;
 
-/** Signs in to Vertex AI with a Google service account: a file path, or the file's contents where there are no files, such as Vercel. */
+/** Uses a Gemini API key from Google AI Studio if there is one. Otherwise signs in to Vertex AI with a Google service account. */
 function connect(): GoogleGenAI {
-  const { GOOGLE_CREDENTIALS_JSON, GOOGLE_APPLICATION_CREDENTIALS = "", GOOGLE_CLOUD_LOCATION } = process.env;
-  try {
-    const credentials = JSON.parse(GOOGLE_CREDENTIALS_JSON || readFileSync(/* turbopackIgnore: true */ GOOGLE_APPLICATION_CREDENTIALS, "utf8"));
-    return new GoogleGenAI({
-      vertexai: true,
-      project: credentials.project_id,
-      location: GOOGLE_CLOUD_LOCATION || "global",
-      googleAuthOptions: { credentials },
-      httpOptions: { timeout: 40_000, retryOptions: { attempts: 2 } },
-    });
-  } catch {
-    // Do not pass the error on: a JSON error can quote part of the key.
-    throw new AiError("setup", "Google credentials are missing or unreadable");
-  }
+  const { GEMINI_API_KEY, GOOGLE_CLOUD_LOCATION } = process.env;
+  if (GEMINI_API_KEY) return new GoogleGenAI({ vertexai: false, apiKey: GEMINI_API_KEY, httpOptions });
+  const credentials = googleCredentials();
+  return new GoogleGenAI({
+    vertexai: true,
+    project: credentials.project_id,
+    location: GOOGLE_CLOUD_LOCATION || "global",
+    googleAuthOptions: { credentials },
+    httpOptions,
+  });
 }
 
-export async function askGemini<S extends z.ZodType>({ system, prompt, schema, effort }: AiRequest<S>): Promise<z.infer<S>> {
+export async function askGemini<S extends z.ZodType>({ system, prompt, pdf, schema, effort }: AiRequest<S>): Promise<z.infer<S>> {
   // Created on first use, so the app builds without credentials.
   client ??= connect();
   const response = await client.models
     .generateContent({
       model: MODEL,
-      contents: prompt,
+      contents: pdf ? [{ inlineData: { mimeType: "application/pdf", data: pdf } }, { text: prompt }] : prompt,
       config: {
         systemInstruction: system,
         // Includes the model's thinking, so leave plenty of room.
@@ -45,6 +43,8 @@ export async function askGemini<S extends z.ZodType>({ system, prompt, schema, e
       },
     })
     .catch((error: unknown) => {
+      // A wrong API key comes back as 400, not 401.
+      if (error instanceof ApiError && error.message.includes("API_KEY_INVALID")) throw new AiError("setup", error);
       throw aiErrorFor(error instanceof ApiError ? error.status : undefined, error);
     });
 

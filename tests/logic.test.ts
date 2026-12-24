@@ -5,7 +5,8 @@ import { countFillers } from "@/lib/fillers";
 import { DEFAULT_SETUP, MAX_PASTE } from "@/lib/interview";
 import { formatDate, recentSkills, toProgress, type ProgressPoint } from "@/lib/progress";
 import { FeedbackSchema, SetupSchema } from "@/lib/schemas";
-import { joinHeard } from "@/lib/voice";
+import { readResume, tidy } from "@/lib/resume-file";
+import { joinHeard, saidSoFar, sentencesOf } from "@/lib/voice";
 import { questionTestSetups } from "./setups";
 import { startPrompt, systemPrompt, turnPrompt } from "@/server/prompts";
 
@@ -86,4 +87,25 @@ test("a follow-up is never followed by another", () => {
 
 test("dates are shown in India's time zone", () => {
   assert.equal(formatDate("2026-12-21T20:00:00Z"), "22 Dec 2026");
+});
+
+test("shows a spoken question word by word, without losing any of it", () => {
+  const text = "Tell me about Node.js. What broke?  आपने क्या किया। Then?";
+  const sentences = sentencesOf(text);
+  assert.deepEqual(sentences.map((s) => s.text), ["Tell me about Node.js.", "What broke?", "आपने क्या किया।", "Then?"]);
+  for (const s of sentences) assert.equal(text.slice(s.start, s.start + s.text.length), s.text);
+  assert.equal(saidSoFar(text, -1), 0);
+  assert.equal(text.slice(0, saidSoFar(text, 0)), "Tell");
+  assert.equal(text.slice(0, saidSoFar(text, 6)), "Tell me");
+  assert.equal(saidSoFar(text, text.length - 1), text.length);
+});
+
+test("keeps a resume short and without contact details, but with its dates and numbers", () => {
+  assert.equal(tidy("Asha Verma\nasha.verma+cv@mail.example.com | +91 98765 43210 | 9876543210\nB.Tech 2019 - 2023, 2024\nSaved 1200000 rupees"), "Asha Verma\n| |\nB.Tech 2019 - 2023, 2024\nSaved 1200000 rupees");
+  assert.equal(tidy("word ".repeat(9_000)).length, MAX_PASTE);
+});
+
+test("says why a resume file cannot be read", async () => {
+  await assert.rejects(readResume(new Blob(["PK a Word file"])), /not a PDF/);
+  await assert.rejects(readResume(new Blob(["%PDF-1.7 damaged"])), /could not be read/);
 });

@@ -54,6 +54,17 @@ export const AnswerRequest = z.object({
   answer: z.string().trim().min(1).max(8_000),
 });
 
+export const SpeechRequest = AnswerRequest.pick({ index: true });
+
+/** Fewer letters than this is an empty page, not a resume. */
+export const MIN_RESUME_LETTERS = 40;
+export const lettersIn = (text: string) => text.match(/\p{L}/gu)?.length ?? 0;
+
+/** Some hosts, such as Vercel, refuse requests over 4.5 MB, and base64 adds a third to a file. */
+export const MAX_SCAN_BYTES = 3 * 1024 * 1024;
+export const ResumeScanRequest = z.object({ pdf: z.base64().min(1).max(Math.ceil(MAX_SCAN_BYTES / 3) * 4) });
+export const ResumeTextSchema = z.object({ text: z.string() });
+
 export const RatingRequest = z.object({ index: z.number().int().min(0).max(20), fair: z.boolean() });
 
 export type Question = z.infer<typeof QuestionSchema>;

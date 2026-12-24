@@ -6,9 +6,10 @@ Practise a job interview with an AI interviewer. Pick a role, level and intervie
 
 - **Interviews** for any role and level: mixed, behavioural, technical, coding or case study, with follow-up questions on vague answers.
 - **Scores and advice** on clarity, structure, depth and relevance, plus a stronger version of each answer.
-- **Your way:** English, Hinglish or Hindi; a friendly, strict or HR interviewer; tailored to a company, job description or resume.
+- **Your way:** English, Hinglish or Hindi; a friendly, strict or HR interviewer; tailored to a company, job description or resume. Upload the resume as a PDF: it is read in the browser, or by the AI if it is a scan and you agree.
 - **Progress:** a chart of your scores, your weakest skill, and one click to practise it.
-- **Voice:** hear the question and speak your answer, in browsers that support it.
+- **Feels like a real call:** you join a video call with Meera, a drawn interviewer who speaks, listens and takes notes. You can turn on your own camera; only you see it, and nothing is recorded or sent.
+- **Voice:** each question is read out in an Indian woman's voice while its words appear, stays on screen and can be heard again. You can speak your answer too, in browsers that support it.
 - **Filler words** counted in every spoken-style answer.
 - **Quick starts** for first-time job seekers: a campus HR round, a first tech job and a coding warm-up, in Hinglish.
 - **Your data:** a plain privacy page, and one button that deletes the account and everything in it.
@@ -16,7 +17,7 @@ Practise a job interview with an AI interviewer. Pick a role, level and intervie
 
 In coding interviews the AI reads the code; the app does not run it.
 
-Built with Next.js, TypeScript, Supabase and Google's Gemini on Vertex AI. One setting switches it to Anthropic's Claude.
+Built with Next.js, TypeScript, Supabase and Google's Gemini. One setting switches it to Anthropic's Claude.
 
 ## Try it on your computer first
 
@@ -24,7 +25,7 @@ With only the AI set up (steps 1 and 5 below), `npm run dev` already runs real i
 
 ## Set it up
 
-You need [Node.js](https://nodejs.org) 22.13 or newer, a free [Supabase](https://supabase.com) project, and access to an AI: a Google Cloud service account that can use Vertex AI, or a [Claude Console](https://platform.claude.com) API key.
+You need [Node.js](https://nodejs.org) 22.13 or newer, a free [Supabase](https://supabase.com) project, and access to an AI: a [Google AI Studio](https://aistudio.google.com/apikey) API key, a Google Cloud service account that can use Vertex AI, or a [Claude Console](https://platform.claude.com) API key.
 
 1. Run `npm install`, then copy `.env.example` to `.env.local`.
 2. **Database.** In the Supabase dashboard, open SQL Editor, paste `supabase/schema.sql` and run it once.
@@ -34,7 +35,8 @@ You need [Node.js](https://nodejs.org) 22.13 or newer, a free [Supabase](https:/
    - Paste the Client ID and client secret into the provider's page in Supabase, enable it and save.
    - In `.env.local`, remove from `SIGN_IN_WITH` any provider you did not set up.
 4. **Redirects.** In Supabase, open Authentication > URL Configuration. Set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to Redirect URLs.
-5. **AI.** For Gemini, set `GOOGLE_APPLICATION_CREDENTIALS` in `.env.local` to the path of the service account's key file. Keep that file outside this folder and never commit it. The account needs only the "Vertex AI User" role. For Claude, set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY`.
+5. **AI.** The quickest way is a Gemini API key from Google AI Studio in `GEMINI_API_KEY`. It has a free plan, but there Google may use what is sent to improve its products and its reviewers may read it. Its terms also require a paid plan if you offer the app to people in the EEA, Switzerland or the UK. So use a paid plan or Vertex AI before you invite real users. For Vertex AI, leave `GEMINI_API_KEY` empty and set `GOOGLE_KEY_FILE` in `.env.local` to the path of the service account's key file. Keep that file outside this folder and never commit it. The account needs only the "Vertex AI User" role. For Claude, set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY`.
+   - **Interviewer's voice (optional):** it uses the same service account, also when another AI runs the interview. In Google Cloud, enable the Cloud Text-to-Speech API for that project. It is billed by the character. Without it, the browser's own voice reads the questions, and many computers have no Indian one. The demo's recordings are in `public/demo`; make new ones if you change its questions.
 6. Fill in the rest of `.env.local`. The Supabase URL is in the Connect dialog; the keys are in Settings > API Keys.
 7. Run `npm run dev` and open http://localhost:3000.
 
@@ -75,7 +77,7 @@ This is a small set, and scores vary a little between runs.
 ## Put it online
 
 1. Push the project to GitHub. The checks in `.github/workflows/ci.yml` run on every push.
-2. Import the repository in [Vercel](https://vercel.com) and add every value from `.env.local` as an environment variable. Vercel has no key file, so leave `GOOGLE_APPLICATION_CREDENTIALS` out and put the file's contents in `GOOGLE_CREDENTIALS_JSON`. Use a separate service account with only the "Vertex AI User" role. Set `CONTACT_EMAIL` to an address you are happy to make public.
+2. Import the repository in [Vercel](https://vercel.com) and add every value from `.env.local` as an environment variable. If you use Vertex AI, Vercel has no key file, so leave `GOOGLE_KEY_FILE` out and put the file's contents in `GOOGLE_CREDENTIALS_JSON`. Use a separate service account with only the "Vertex AI User" role. Set `CONTACT_EMAIL` to an address you are happy to make public.
 3. In Supabase, change Site URL to the live address and add `https://<your address>/auth/callback` to Redirect URLs. For Google, add the live address as a JavaScript origin.
 4. Set a budget alert in Google Cloud Billing, or a monthly spend limit in the Claude Console. A Google budget alert only warns you: `TOTAL_DAILY_CALL_LIMIT` is what stops the calls. Set it to 0 and restart to switch new AI calls off.
 5. Supabase pauses free projects that nobody uses for about a week. Before you send someone the link, open the app and check that it loads.
@@ -98,9 +100,11 @@ Read those answers to see what went wrong, then write your own example of the sa
 
 | Route | What it does |
 |---|---|
+| `POST /api/resume` | Reads the text of a scanned resume with the AI, without saving the file |
 | `POST /api/interviews` | Asks the AI for the opening question and saves the interview |
 | `POST /api/interviews/[id]/answer` | Scores an answer and lines up the next question, in one AI call |
 | `POST /api/interviews/[id]/report` | Writes the final report |
+| `POST /api/interviews/[id]/speech` | Makes the interviewer's voice for a question |
 | `POST /api/interviews/[id]/rating` | Saves whether the person thought a score was fair |
 
 - **The server owns the interview.** The browser sends only an answer; the transcript and scores come from the database.

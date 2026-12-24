@@ -34,7 +34,7 @@ export function ProgressChart({ points }: { points: ProgressPoint[] }) {
 
   return (
     <div className="stack">
-      <div className="skill">
+      <div className="skill above">
         <OptionGroup legend="Show" name="progress-view" options={VIEWS} value={view} onChange={setView} />
       </div>
       <p>

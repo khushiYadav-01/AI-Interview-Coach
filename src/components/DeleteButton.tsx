@@ -46,7 +46,7 @@ export function DeleteButton({ action, text, confirm, label, interviewId, goTo }
 
   if (step !== "confirm")
     return (
-      <button type="button" className="btn" aria-label={step === "idle" ? label : undefined} onClick={ask}>
+      <button type="button" className="btn quiet" aria-label={step === "idle" ? label : undefined} onClick={ask}>
         {step === "idle" ? text : "Not deleted. Try again"}
       </button>
     );

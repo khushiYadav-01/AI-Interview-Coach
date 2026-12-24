@@ -8,6 +8,9 @@ export const COUNTS = [3, 5, 8] as const;
 export const LANGUAGES = ["English", "Hinglish", "Hindi"] as const;
 /** For screen readers, which pick a voice by it. Hinglish is in Roman script, so it stays with the page. */
 export const langOf = (language: (typeof LANGUAGES)[number]) => (language === "Hindi" ? "hi" : undefined);
+/** The name of the AI interviewer on the call. */
+export const INTERVIEWER = "Meera";
+
 export const STYLES = ["Friendly", "Strict", "HR"] as const;
 
 /** Longest resume or job description, in characters. */

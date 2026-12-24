@@ -6,7 +6,7 @@ import { messageOf, post } from "@/lib/api";
 import type { InterviewSetup } from "@/lib/interview";
 import { SetupForm } from "./SetupForm";
 
-export function StartInterview({ initial }: { initial: InterviewSetup }) {
+export function StartInterview({ initial, firstTime }: { initial: InterviewSetup; firstTime: boolean }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   // Next.js keeps this page's state after leaving it, so "busy" must end by itself once the next page is open.
@@ -25,5 +25,5 @@ export function StartInterview({ initial }: { initial: InterviewSetup }) {
     setCreating(false);
   }
 
-  return <SetupForm initial={initial} onStart={(setup) => void start(setup)} busy={creating || opening} error={error} />;
+  return <SetupForm initial={initial} firstTime={firstTime} onStart={(setup) => void start(setup)} busy={creating || opening} error={error} />;
 }

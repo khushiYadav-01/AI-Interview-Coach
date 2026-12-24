@@ -26,7 +26,7 @@ export function ReportView({ role, turns, report, coding, lang, again, headingRe
   return (
     <>
       <div className="split">
-        <div className="green pad stack">
+        <div className="night pad stack">
           <h1 ref={headingRef} tabIndex={-1}>
             {role} interview report
           </h1>

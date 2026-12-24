@@ -19,9 +19,10 @@ type Props = {
   busy: boolean;
   error: ReactNode;
   onSubmit: (answer: string) => void;
+  onListening: (listening: boolean) => void;
 };
 
-export function AnswerForm({ interviewId, index, initial, language, coding, locked, busy, error, onSubmit }: Props) {
+export function AnswerForm({ interviewId, index, initial, language, coding, locked, busy, error, onSubmit, onListening }: Props) {
   // The server cannot see drafts, so it renders without one and the browser fills it in.
   const draft = useSyncExternalStore(neverChanges, () => readDraft(interviewId, index), () => null);
   const [typed, setTyped] = useState<string | null>(null);
@@ -33,6 +34,11 @@ export function AnswerForm({ interviewId, index, initial, language, coding, lock
   const latest = useRef("");
   const voice = useDictation(language, (heard) => change([beforeSpeech.current, heard].filter(Boolean).join(" ")));
   const canSpeak = voice.supported && !coding && !locked;
+  const { listening } = voice;
+  useEffect(() => {
+    onListening(listening);
+    return () => onListening(false);
+  }, [listening, onListening]);
 
   useEffect(() => {
     if (busy || locked) return;
@@ -75,14 +81,14 @@ export function AnswerForm({ interviewId, index, initial, language, coding, lock
         <textarea
           id="answer"
           className={coding ? "code" : undefined}
-          rows={11}
+          rows={coding ? 12 : 6}
           maxLength={MAX_ANSWER}
           spellCheck={!coding}
           {...(coding && { autoCapitalize: "off", autoCorrect: "off", autoComplete: "off" })}
           readOnly={busy || locked || voice.listening}
           value={answer}
           onChange={(e) => change(e.target.value)}
-          placeholder={coding ? "Type your solution in any language. It is read, not run." : "Answer as you would out loud. For stories: the situation, what you did, the result."}
+          placeholder={coding ? "Type your solution in any language. It is read, not run." : "Press Speak your answer and your words appear here. You can type instead."}
         />
       </div>
       {!locked && (
@@ -103,14 +109,14 @@ export function AnswerForm({ interviewId, index, initial, language, coding, lock
       )}
       {error}
       <div className="row">
-        <button type="submit" className="btn go" disabled={busy}>
-          {busy ? <span className="wait">Reviewing your answer</span> : locked ? "See the feedback" : "Submit answer"}
-        </button>
         {canSpeak && (
-          <button type="button" className="btn" disabled={busy} onClick={toggleVoice}>
-            {voice.listening ? "Stop speaking" : "Speak your answer"}
+          <button type="button" className={answer ? "btn" : "btn go"} disabled={busy} onClick={toggleVoice}>
+            {listening ? "Stop speaking" : "Speak your answer"}
           </button>
         )}
+        <button type="submit" className={canSpeak && !answer ? "btn" : "btn go"} disabled={busy}>
+          {busy ? <span className="wait">Reviewing your answer</span> : locked ? "See the feedback" : "Submit answer"}
+        </button>
       </div>
       {canSpeak && <p className="soft">Speaking uses your browser&apos;s speech recognition, which may send audio to the browser&apos;s maker.</p>}
     </form>

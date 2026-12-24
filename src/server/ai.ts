@@ -7,6 +7,8 @@ import { askGemini } from "./gemini";
 export type AiRequest<S extends z.ZodType> = {
   system: string;
   prompt: string;
+  /** A PDF for the AI to look at, in base64. */
+  pdf?: string;
   schema: S;
   effort: "low" | "medium";
 };
@@ -20,6 +22,9 @@ const provider = PROVIDERS[process.env.AI_PROVIDER === "claude" ? "claude" : "ge
 
 /** Who receives the interview, for the privacy page. */
 export const AI_NAME = provider.name;
+
+/** Google AI Studio's free plan has looser data terms than Vertex AI, so the privacy page says so. */
+export const USES_AI_STUDIO = provider === PROVIDERS.gemini && Boolean(process.env.GEMINI_API_KEY);
 
 /** Asks the AI one question and returns a reply that matches the schema. Throws AiError. */
 export async function askAi<S extends z.ZodType>(request: AiRequest<S>): Promise<z.infer<S>> {

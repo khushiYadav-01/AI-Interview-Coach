@@ -9,7 +9,7 @@ const MODEL = "claude-opus-5-5";
 
 let client: Anthropic | undefined;
 
-export async function askClaude<S extends z.ZodType>({ system, prompt, schema, effort }: AiRequest<S>): Promise<z.infer<S>> {
+export async function askClaude<S extends z.ZodType>({ system, prompt, pdf, schema, effort }: AiRequest<S>): Promise<z.infer<S>> {
   // Created on first use, so the app builds without a key. The key comes from ANTHROPIC_API_KEY.
   client ??= new Anthropic({ timeout: 40_000, maxRetries: 1 });
   const response = await client.beta.messages
@@ -17,7 +17,7 @@ export async function askClaude<S extends z.ZodType>({ system, prompt, schema, e
       model: MODEL,
       max_tokens: 16_000,
       system,
-      messages: [{ role: "user", content: prompt }],
+      messages: [{ role: "user", content: pdf ? [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf } }, { type: "text", text: prompt }] : prompt }],
       output_config: { effort, format: betaZodOutputFormat(schema) },
       // If a safety filter declines by mistake, the API retries on another model.
       betas: ["server-side-fallback-2026-07-01"],

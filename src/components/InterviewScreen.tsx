@@ -2,16 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { messageOf, post } from "@/lib/api";
+import { useCamera } from "@/lib/camera";
 import { clearDraft } from "@/lib/draft";
 import { langOf } from "@/lib/interview";
+import { recordingOf } from "@/lib/recording";
 import { answerScore } from "@/lib/scores";
 import { newTurn, type Interview } from "@/lib/session";
+import { stopReading } from "@/lib/voice";
 import { AnswerForm } from "./AnswerForm";
 import { FeedbackDetails } from "./FeedbackDetails";
 import { FillerWords } from "./FillerWords";
-import { HearButton } from "./HearButton";
 import { RateScore } from "./RateScore";
 import { ReportView } from "./ReportView";
+import { SpokenQuestion } from "./SpokenQuestion";
+import { VideoCall, WaitingRoom } from "./VideoCall";
 
 type Props = {
   initial: Interview;
@@ -26,6 +30,11 @@ export function InterviewScreen({ initial, demo }: Props) {
   const [task, setTask] = useState<"answer" | "report" | "rating" | null>(null);
   const busy = task !== null;
   const [error, setError] = useState<string | null>(null);
+  // Someone who opens the page to answer a question joins the call first.
+  const [joined, setJoined] = useState(Boolean(demo) || Boolean(initial.turns.at(-1)?.answer));
+  const [speaking, setSpeaking] = useState(false);
+  const [listening, setListening] = useState(false);
+  const camera = useCamera();
 
   const { id, role, type, language, count, liveFeedback, turns, report } = interview;
   const coding = type === "Coding";
@@ -47,7 +56,29 @@ export function InterviewScreen({ initial, demo }: Props) {
     heading.current?.focus();
   }, [screen]);
 
+  // Fetch her voice for the next question ahead of time: in the waiting room, or while the person reads the feedback.
+  const soon = coding || report ? null : !joined ? { index, text: turn.question } : latest.next && { index: turns.length, text: latest.next.question };
+  const soonIndex = soon?.index;
+  const soonText = soon?.text;
+  useEffect(() => {
+    if (soonIndex !== undefined && soonText) void recordingOf({ interviewId: id, index: soonIndex, text: soonText });
+  }, [id, soonIndex, soonText]);
+
   if (report) return <ReportView headingRef={heading} role={role} turns={turns} report={report} coding={coding} lang={lang} again={demo ? "Start your own interview" : "Practise again"} />;
+
+  if (!joined)
+    return (
+      <WaitingRoom
+        camera={camera}
+        role={role}
+        count={count}
+        index={index}
+        onJoin={() => {
+          setJoined(true);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
 
   async function run(name: NonNullable<typeof task>, work: () => Promise<void>) {
     setTask(name);
@@ -62,10 +93,13 @@ export function InterviewScreen({ initial, demo }: Props) {
 
   async function loadReport() {
     setInterview(demo ?? (await post<Interview>(`/api/interviews/${id}/report`, {})));
+    // The call is over.
+    camera.turnOff();
     window.scrollTo(0, 0);
   }
 
   function submit(answer: string) {
+    stopReading();
     void run("answer", async () => {
       const updated = demo ? { ...interview, turns: demo.turns.slice(0, index + 1) } : await post<Interview>(`/api/interviews/${id}/answer`, { index, answer });
       clearDraft(id, index);
@@ -100,8 +134,9 @@ export function InterviewScreen({ initial, demo }: Props) {
   );
 
   return (
-    <div className="split">
-      <div className="green pad">
+    <div className="split call">
+      <div className="room">
+        <VideoCall mood={busy ? "thinking" : speaking ? "speaking" : listening ? "listening" : "waiting"} status={!answering && !busy ? "Reviewing with you" : undefined} camera={camera} />
         <div className="steps" role="img" aria-label={`Question ${index + 1} of ${count}`}>
           {Array.from({ length: count }, (_, i) => (
             <i key={i} className={i <= index ? "on" : undefined} />
@@ -111,13 +146,16 @@ export function InterviewScreen({ initial, demo }: Props) {
           Question {index + 1} of {count}: {turn.focus}
           {turn.followUp && " (follow-up)"}
         </p>
-        <h1 ref={answering ? heading : undefined} lang={lang} tabIndex={-1} className={coding ? "q problem" : "q"}>
-          {turn.question}
-        </h1>
-        {!coding && <HearButton key={turn.question} text={turn.question} language={language} />}
+        {coding ? (
+          <h1 ref={answering ? heading : undefined} lang={lang} tabIndex={-1} className="q problem">
+            {turn.question}
+          </h1>
+        ) : (
+          <SpokenQuestion key={index} interviewId={id} index={index} text={turn.question} language={language} lang={lang} fresh={!turn.answer} headingRef={answering ? heading : undefined} onSpeaking={setSpeaking} />
+        )}
       </div>
       {answering ? (
-        <AnswerForm key={`${index}-${view}`} interviewId={id} index={index} initial={demo ? demo.turns[index].answer : turn.answer} language={language} coding={coding} locked={Boolean(demo)} busy={busy} error={errorLine} onSubmit={submit} />
+        <AnswerForm key={`${index}-${view}`} interviewId={id} index={index} initial={demo ? demo.turns[index].answer : turn.answer} language={language} coding={coding} locked={Boolean(demo)} busy={busy} error={errorLine} onSubmit={submit} onListening={setListening} />
       ) : !liveFeedback ? (
         <div className="pad stack">
           <h2 ref={heading} tabIndex={-1}>

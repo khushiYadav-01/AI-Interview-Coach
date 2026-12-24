@@ -23,4 +23,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|auth/callback|.*\\.(?:ico|png|svg)$).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|auth/callback|.*\\.(?:ico|png|svg|mp3)$).*)"] };
