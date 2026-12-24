@@ -8,9 +8,13 @@ Practise a job interview with an AI interviewer. Pick a role, level and intervie
 | --- | --- |
 | ![Setup page with the role, level, resume, language and interviewer to choose](docs/setup.png) | ![Feedback with scores for clarity, structure, depth and relevance, and a stronger answer](docs/feedback.png) |
 
-| Read your report | Practise on your phone |
-| --- | --- |
-| ![Final report with the average for each skill and what to work on first](docs/report.png) | <img src="docs/phone.png" alt="The interview on a phone" width="260"> |
+At the end, a report shows the average for each skill and what to work on first:
+
+![Final report with the average for each skill and what to work on first](docs/report.png)
+
+It works on a phone too:
+
+<img src="docs/phone.png" alt="The interview on a phone" width="280">
 
 The interview, feedback, report and phone pictures show the sample interview at `/demo`.
 
