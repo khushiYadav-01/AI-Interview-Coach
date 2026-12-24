@@ -74,9 +74,12 @@ async function StartPanel({ searchParams }: Pick<PageProps<"/">, "searchParams">
     return (
       <Welcome>
         <div className="pad stack">
-          <h2>Database not connected</h2>
-          <p>Add the three Supabase values to .env.local, then restart the app. The README lists the steps. The demo works without them.</p>
-          {demoLink}
+          <h2>Your own interviews open soon</h2>
+          <p>Until then, go through a sample interview: hear {INTERVIEWER} ask, see how answers are scored, and read the final report.</p>
+          {/* Visitors only get here when the site runs without its Supabase values. The README says how to add them. */}
+          <Link className="btn go" href="/demo">
+            Try the demo
+          </Link>
         </div>
       </Welcome>
     );
