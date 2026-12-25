@@ -23,7 +23,7 @@ const AI_FAILURES = {
   unreachable: [502, "The AI could not be reached. Try again in a moment."],
 } as const;
 
-/** The same few failures, whichever AI is in use. `cause` is for the log only. */
+/** The few ways an AI call can fail. `cause` is for the log only. */
 export class AiError extends PublicError {
   constructor(
     readonly kind: keyof typeof AI_FAILURES,
@@ -34,7 +34,7 @@ export class AiError extends PublicError {
   }
 }
 
-/** Which failure an HTTP status from an AI service means. */
+/** Which failure an HTTP status from the AI means. */
 export function aiErrorFor(status: number | undefined, cause: unknown): AiError {
   if (status === 401 || status === 403 || status === 404) return new AiError("setup", cause);
   return new AiError(status === 429 ? "busy" : "unreachable", cause);
