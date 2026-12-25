@@ -47,3 +47,6 @@ facultyGV*
 
 # Interviews saved by local mode
 /.data/
+
+# Written by `next dev` for AI coding tools
+/AGENTS.md
